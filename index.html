@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NFA → DFA Visualizer</title>
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+<div class="noise"></div>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <span class="logo-bracket">{</span>
+      <span class="logo-text">NFA <span class="arrow-logo">→</span> DFA</span>
+      <span class="logo-bracket">}</span>
+    </div>
+    <nav>
+      <a href="#input-section">Input</a>
+      <a href="#graph-section">Graphs</a>
+      <a href="#steps-section">Steps</a>
+      <a href="#sim-section">Simulate</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <section class="hero">
+    <div class="hero-bg-grid"></div>
+    <div class="hero-content">
+      <div class="hero-tag">Subset Construction Method</div>
+      <h1>Nondeterministic<br/><span class="accent">to Deterministic</span><br/>Automata</h1>
+      <p class="hero-sub">Visualize how multiple NFA states collapse into single DFA states — step by step, transition by transition.</p>
+      <a href="#input-section" class="hero-cta">Start Converting</a>
+    </div>
+    <div class="hero-diagram" aria-hidden="true">
+      <canvas id="hero-canvas" width="420" height="320"></canvas>
+    </div>
+  </section>
+
+  <section class="concepts">
+    <div class="concept-card">
+      <div class="concept-icon">N</div>
+      <h3>NFA</h3>
+      <p>Nondeterministic Finite Automaton — can have multiple transitions for the same input, or ε-transitions.</p>
+    </div>
+    <div class="concept-arrow">→</div>
+    <div class="concept-card accent-card">
+      <div class="concept-icon">⊆</div>
+      <h3>Subset Construction</h3>
+      <p>Each DFA state represents a <em>set</em> of NFA states reachable simultaneously.</p>
+    </div>
+    <div class="concept-arrow">→</div>
+    <div class="concept-card">
+      <div class="concept-icon">D</div>
+      <h3>DFA</h3>
+      <p>Deterministic Finite Automaton — exactly one transition per symbol from every state.</p>
+    </div>
+  </section>
+
+  <section class="input-section" id="input-section">
+    <div class="section-header">
+      <span class="section-num">01</span>
+      <h2>Define your NFA</h2>
+    </div>
+
+    <div class="examples-bar">
+    <span class="examples-label">Quick examples:</span>
+    <button class="ex-btn active" onclick="loadExample(0)">Ends with "ab"</button>
+    <button class="ex-btn" onclick="loadExample(1)">Contains "aa"</button>
+    <button class="ex-btn" onclick="loadExample(2)">Starts with "a"</button>
+    <button class="ex-btn" onclick="loadExample(3)">ε-NFA: "a" or "b"</button>
+    <button class="ex-btn" onclick="loadExample(4)">Even a's and b's</button>
+    <button class="ex-btn" onclick="loadExample(5)">3rd from end is 'a'</button>
+    <button class="ex-btn" onclick="loadExample(6)">a's divisible by 3</button>
+    </div>
+
+    <div class="input-grid">
+      <div class="input-group">
+        <label for="f-states">States</label>
+        <input id="f-states" type="text" placeholder="q0, q1, q2" autocomplete="off"/>
+        <span class="input-hint">Comma-separated state names</span>
+      </div>
+      <div class="input-group">
+        <label for="f-alpha">Alphabet</label>
+        <input id="f-alpha" type="text" placeholder="a, b" autocomplete="off"/>
+        <span class="input-hint">Input symbols, comma-separated</span>
+      </div>
+      <div class="input-group">
+        <label for="f-start">Start state</label>
+        <input id="f-start" type="text" placeholder="q0" autocomplete="off"/>
+        <span class="input-hint">Single initial state</span>
+      </div>
+      <div class="input-group">
+        <label for="f-accept">Accept states</label>
+        <input id="f-accept" type="text" placeholder="q2" autocomplete="off"/>
+        <span class="input-hint">Comma-separated final states</span>
+      </div>
+      <div class="input-group full-width">
+        <label for="f-trans">Transitions</label>
+        <input id="f-trans" type="text" placeholder="q0,a,q0; q0,a,q1; q1,b,q2" autocomplete="off"/>
+        <span class="input-hint">Format: <code>from,symbol,to</code> — use <code>ε</code> for epsilon. Separate with semicolons.</span>
+      </div>
+    </div>
+
+    <div id="err-msg" class="err-msg"></div>
+
+    <button class="convert-btn" onclick="doConvert()">
+      <span>Convert NFA → DFA</span>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </section>
+
+  <section class="graph-section" id="graph-section" style="display:none">
+    <div class="section-header">
+      <span class="section-num">02</span>
+      <h2>State diagrams</h2>
+    </div>
+
+    <div class="legend">
+      <div class="leg-item"><span class="leg-dot start"></span>Start state</div>
+      <div class="leg-item"><span class="leg-dot accept"></span>Accept state</div>
+      <div class="leg-item"><span class="leg-dot normal"></span>Normal state</div>
+      <div class="leg-item"><span class="leg-dot dead"></span>Dead / trap state</div>
+    </div>
+
+    <div class="graphs-row">
+      <div class="graph-card">
+        <div class="graph-card-header">
+          <span class="graph-tag nfa-tag">NFA</span>
+          <span class="graph-info" id="nfa-info">—</span>
+        </div>
+        <canvas id="cnfa" width="540" height="320"></canvas>
+      </div>
+      <div class="graph-card">
+        <div class="graph-card-header">
+          <span class="graph-tag dfa-tag">DFA</span>
+          <span class="graph-info" id="dfa-info">—</span>
+        </div>
+        <canvas id="cdfa" width="540" height="320"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <section class="steps-section" id="steps-section" style="display:none">
+    <div class="section-header">
+      <span class="section-num">03</span>
+      <h2>Subset construction steps</h2>
+    </div>
+
+    <div class="steps-controls">
+      <button class="step-btn" id="btn-first" onclick="goStep(0)">|◀</button>
+      <button class="step-btn" id="btn-prev" onclick="goStep(stepIdx-1)">◀</button>
+      <div class="step-progress">
+        <div class="step-bar"><div id="step-fill" class="step-fill"></div></div>
+        <span id="step-ctr" class="step-ctr">Step 0 / 0</span>
+      </div>
+      <button class="step-btn" id="btn-next" onclick="goStep(stepIdx+1)">▶</button>
+      <button class="step-btn" id="btn-last" onclick="goStep(STEPS.length-1)">▶|</button>
+    </div>
+
+    <div class="step-desc" id="step-desc">—</div>
+
+    <div class="table-wrap">
+      <table id="dfa-tbl">
+        <thead id="dfa-thead"></thead>
+        <tbody id="dfa-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="mapping-box" id="mapping-box"></div>
+  </section>
+
+  <section class="sim-section" id="sim-section" style="display:none">
+    <div class="section-header">
+      <span class="section-num">04</span>
+      <h2>String simulator</h2>
+    </div>
+    <p class="sim-intro">Test whether a string is accepted by the converted DFA.</p>
+    <div class="sim-row">
+      <input id="sim-in" type="text" placeholder="Enter a string, e.g. aab" autocomplete="off" onkeydown="if(event.key==='Enter')doSim()"/>
+      <button class="run-btn" onclick="doSim()">Run ▶</button>
+    </div>
+    <div id="sim-trace" class="sim-trace"></div>
+    <div id="sim-out" class="sim-out"></div>
+  </section>
+
+</main>
+
+<footer>
+  <p>NFA → DFA Visualizer · Subset Construction · Built for CS students</p>
+</footer>
+
+<script src="engine.js"></script>
+<script src="draw.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
